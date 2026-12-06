@@ -1,0 +1,11 @@
+.DS_Store
+.*.out
+/data/
+server/*.joblib
+__pycache__/
+*.pyc
+인수인계_초안.md
+파이프라인.md
+.env
+app/sessions_data.js
+app/data/
