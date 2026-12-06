@@ -1,7 +1,7 @@
 """과적합 점검: 학습-시험 격차, 에포크 곡선, 복잡도, 시드 흔들림, 학습곡선"""
 import sys,gc
 from aug import *
-from dl import raw_windows,Net,NetLSTM,L,DEV
+from dl import raw_windows,Net,L,DEV
 from sklearn.metrics import f1_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -60,15 +60,15 @@ if part=="curve":    # 학습곡선: 사람 수, 세션 수
             rng=np.random.default_rng(0);sel=[s for s in tr if rng.random()<frac] or tr
             X,y=XY(sel);m=ExtraTreesClassifier(300,min_samples_leaf=2,class_weight="balanced",random_state=0,n_jobs=-1).fit(X,y);r.append(f1(m,tst))
         print(f" 학습 세션 {int(frac*100)}%: 시험 F1 {np.mean(r):.3f}",flush=True)
-if part in("cnn","lstm"):   # 에포크별 학습/시험 곡선
-    dv="cpu" if part=="lstm" else DEV;eps=[2,5,10,15,20,30,40]
+if part=="cnn":   # 에포크별 학습/시험 곡선
+    dv=DEV;eps=[2,5,10,15,20,30,40]
     print(f"{part} 에포크별 (학습F1 | 시험F1), 3명 LOSO 평균")
     curves={e:[[],[]] for e in eps}
     for te,tr,tst in folds():
         X,y=XY(tr,"R");X=X.reshape(len(X),18,L).astype(np.float32);sd=X.std((0,2),keepdims=True)+1e-6;X=X/sd
         cls=np.array([0,1,2,3,9]);yi=np.searchsorted(cls,y);w=len(yi)/(5*np.bincount(yi,minlength=5).clip(1))
         Xte,yte=XY(tst,"R");Xte=torch.tensor(Xte.reshape(len(Xte),18,L).astype(np.float32)/sd);yte_i=np.searchsorted(cls,yte)
-        torch.manual_seed(0);m=(NetLSTM() if part=="lstm" else Net()).to(dv);opt=torch.optim.AdamW(m.parameters(),2e-3,weight_decay=1e-3)
+        torch.manual_seed(0);m=Net().to(dv);opt=torch.optim.AdamW(m.parameters(),2e-3,weight_decay=1e-3)
         lf=nn.CrossEntropyLoss(weight=torch.tensor(w,dtype=torch.float32).to(dv));Xt=torch.tensor(X).to(dv);yt=torch.tensor(yi).to(dv)
         def ev(Xe,ye):
             m.eval()

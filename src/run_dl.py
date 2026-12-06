@@ -5,9 +5,8 @@ from sklearn.metrics import f1_score
 mode=sys.argv[1]   # et / etaug / cnn / cnnaug
 import re
 A=int(re.search(r"aug(\d*)",mode).group(1) or 3) if "aug" in mode else 0
-ARCH="lstm" if mode.startswith("lstm") else "cnn"
 ss=sessions()
-if mode.startswith(("cnn","lstm")):
+if mode.startswith("cnn"):
     for s in ss:s["F"],s["C"],s["E"]=raw_windows(s);s["y"]=labels(s,s["C"],s["E"])
     one=lambda n:raw_windows(n)
 else:
@@ -16,7 +15,7 @@ if A:add_aug(ss,A,one)
 def fit(train):
     tr=expand(train) if A else train
     X=np.vstack([s["F"] for s in tr]);y=np.concatenate([s["y"] for s in tr]);k=y>=0
-    m=CNN(arch=ARCH) if mode.startswith(("cnn","lstm")) else ExtraTreesClassifier(400,min_samples_leaf=2,class_weight="balanced",random_state=0,n_jobs=-1)
+    m=CNN() if mode.startswith("cnn") else ExtraTreesClassifier(400,min_samples_leaf=2,class_weight="balanced",random_state=0,n_jobs=-1)
     return m.fit(X[k],y[k])
 t0=time.time()
 N={p:[s for s in ss if s["subj"]==p and s["kind"]=="normal"] for p in P};r=[]
